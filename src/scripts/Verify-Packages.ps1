@@ -58,6 +58,9 @@ try {
     if ($metadata.repository.url -ne 'https://github.com/bariskisir/JevSharp') {
         throw "Unexpected repository metadata in $archivePath."
     }
+    if (-not ($metadata.dependencies.group.dependency | Where-Object { $_.id -eq 'Microsoft.Extensions.AI.Abstractions' })) {
+        throw "$archivePath does not depend on Microsoft.Extensions.AI.Abstractions."
+    }
 }
 finally {
     $archive.Dispose()
@@ -89,6 +92,7 @@ $project = @'
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);MEAI001</NoWarn>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
@@ -115,8 +119,10 @@ $program = @'
 using JevSharp.Abstractions.Clients;
 using JevSharp.Abstractions.Requests;
 using JevSharp.Abstractions.Responses;
+using JevSharp.Core.Clients;
 using JevSharp.Core.Configuration;
 using JevSharp.DependencyInjection;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 /// <summary>Verifies the package through a standalone structured application.</summary>
@@ -141,7 +147,19 @@ internal static class Program
                 throw new InvalidOperationException("Package consumer received an unexpected answer.");
             }
 
-            Console.WriteLine("Package consumer passed: one JevSharp reference provides models, client, and DI.");
+            using (var decisions = client.AsIDecisionClient())
+            {
+                var decision = await decisions.GetDecisionAsync(new DecisionRequest([new BinaryDecisionQuestion("refund", "Does the message request a refund?")])
+                {
+                    Contents = [new TextContent("A refund request")]
+                });
+                if (decision.GetAnswer("refund") is not BinaryDecisionAnswer { TrueProbability: 0.9 })
+                {
+                    throw new InvalidOperationException("Package consumer received an unexpected decision.");
+                }
+            }
+
+            Console.WriteLine("Package consumer passed: one JevSharp reference provides models, client, DI, and IDecisionClient.");
         }
     }
 }
