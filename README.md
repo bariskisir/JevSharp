@@ -76,4 +76,5 @@ var options = new JevClientOptions().UseOpenRouter(apiKey, "openai/gpt-6-luna-de
 - [Dependency injection, failover, and resilience](docs/DEPENDENCY-INJECTION.md)
 - [Custom endpoints, authentication, and protocols](docs/CUSTOM-PROTOCOLS.md)
 - [Retries, errors, and logging](docs/RELIABILITY.md)
+- [Microsoft.Extensions.AI decisions](docs/MICROSOFT-EXTENSIONS-AI.md)
 - [Development, samples, and releases](docs/DEVELOPMENT.md)
