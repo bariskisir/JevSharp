@@ -59,6 +59,31 @@ OpenRouter defaults to a Jev model, but any other OpenRouter model works too. Ju
 var options = new JevClientOptions().UseOpenRouter(apiKey, "openai/gpt-6-luna-decisions");
 ```
 
+## Microsoft.Extensions.AI
+
+`AsIDecisionClient()` exposes any `IJevClient` as an `IDecisionClient`, so code written against [Microsoft.Extensions.AI](https://www.nuget.org/packages/Microsoft.Extensions.AI) decisions can use Jev. The interface is experimental; suppress `MEAI001` to use it. With the `Microsoft.Extensions.AI` package you can register it with middleware and ask for typed decisions:
+
+```csharp
+builder.Services.AddJev(options => options.UseOpenRouter(apiKey));
+builder.Services.AddDecisionClient(sp => sp.GetRequiredService<IJevClient>().AsIDecisionClient())
+    .UseLogging();
+
+// In a service that injects IDecisionClient decisions:
+var definition = DecisionDefinition<TicketDecision>.Create(builder =>
+{
+    builder.Choice(result => result.Department);
+    builder.BinaryProbability(result => result.RefundProbability, "Was a refund requested?");
+});
+
+DecisionResponse<TicketDecision> response = await decisions.GetDecisionAsync(
+    new { ticket = "I was charged twice for the same order." }, definition);
+Console.WriteLine(response.Result.Department);
+
+public sealed record TicketDecision(Department Department, double RefundProbability);
+public enum Department { Billing, Technical }
+```
+
+See [Microsoft.Extensions.AI decisions](https://github.com/bariskisir/JevSharp/blob/master/docs/MICROSOFT-EXTENSIONS-AI.md) for the mapping, scores, and limits.
 ## Documentation
 
 - [Providers and models](https://github.com/bariskisir/JevSharp/blob/master/docs/PROVIDERS.md)
